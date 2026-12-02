@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة البرمجه في دقيقه _ مستر يوسف</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <label class="switch" title="تبديل الوضع الليلي">
+    <input type="checkbox" id="theme-toggle">
+    <span class="slider"></span>
+  </label>
+
+  <h1>جاهز عشان نبدأ البرمجه صح؟</h1>
+  <p>هنا هتتعلم كل اساسيات البرمجه☑️</p>
+
+  <div class="box">
+  <aside class="menu">
+  <p class="side-nav-btn" data-tab="home">الرئيسية</p>
+  <p class="side-nav-btn" data-tab="lessons">الدروس</p>
+  <p class="side-nav-btn" data-tab="quiz">الاختبارات</p>
+  </aside>
+
+    <main class="page">
+      <p>➡️هنا محتوى الصفحة</p>
+
+      <h2>الكورسات المعروضة</h2>
+      <div class="courses">
+        <div class="card">
+          <span class="badge badge-hot">الأكثر مبيعاً 🔥</span>
+          <h3>كورس البرمجة للمبتدئين</h3>
+          <p>تعلم أساسيات بناء المواقع خطوة بخطوة.</p>
+          <button class="btn-sub">اشترك الآن</button>
+          <button class="btn-info">التفاصيل</button>
+        </div>
+
+        <div class="card">
+          <span class="badge badge-new">جديد ✨</span>
+          <h3>كورس الذكاء الاصطناعي</h3>
+          <p>افهم أساسيات التقنيات الحديثة وتطبيقاتها.</p>
+          <button class="btn-sub">اشترك الآن</button>
+          <button class="btn-info">التفاصيل</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <p>
+      جميع الحقوق محفوظة © منصة برمجه في دقيقه | م/يوسف
+      <a href="https://www.instagram.com/اسم_حسابك/" target="_blank">إنستجرام</a>
+    </p>
+  </footer>
+
+  <script>
+    const toggle = document.getElementById("theme-toggle");
+    toggle.addEventListener("change", () => {
+      document.body.classList.toggle("dark", toggle.checked);
+    });
+  </script>
+  <div id="toast" class="toast"></div>
+  <div id="courseModal" class="modal">
+    <div class="modal-content">
+      <span id="closeModal" class="close-btn">&times;</span>
+      <h2 id="modalTitle">عنوان الكورس</h2>
+      <p id="modalDesc" class="modal-desc"></p>
+      <div class="modal-info">
+        <p><strong>⏳ المدة:</strong> <span id="modalDuration"></span></p>
+        <p><strong>💰 السعر:</strong> <span id="modalPrice"></span></p>
+        <p><strong>🎯 المستوى:</strong> <span id="modalLevel"></span></p>
+      </div>
+      <button id="modalSubBtn" class="btn-sub">اشترك في هذا الكورس</button>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
