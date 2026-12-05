@@ -21,11 +21,6 @@ const regPassInput = document.getElementById("regPass");
 const regPassConfirmInput = document.getElementById("regPassConfirm");
 const passMatchStatusEl = document.getElementById("passMatchStatus");
 
-const ruleLettersEl = document.getElementById("ruleLetters");
-const ruleCapitalEl = document.getElementById("ruleCapital");
-const ruleNumbersEl = document.getElementById("ruleNumbers");
-const ruleSymbolsEl = document.getElementById("ruleSymbols");
-
 const toast = document.getElementById("toast");
 let toastTimer;
 
@@ -53,6 +48,38 @@ async function sendTelegramNotification(message) {
   } catch (err) {
     console.error("فشل إرسال إشعار تليجرام:", err);
   }
+}
+
+function getCurrentStudentInfo() {
+  const saved = JSON.parse(localStorage.getItem(CURRENT_USER_STORAGE_KEY) || "null");
+  const name = saved?.name || studentDisplayName?.textContent?.trim() || "طالب غير معروف";
+  const phone = saved?.phone || studentDisplayPhone?.textContent?.trim() || "غير مسجل";
+  return { name, phone };
+}
+
+async function notifyCourseSubscription(courseName) {
+  const student = getCurrentStudentInfo();
+  const time = new Date().toLocaleString("ar-EG");
+  await sendTelegramNotification(
+    `📚 اشتراك جديد في كورس!\n` +
+    `👤 الطالب: ${student.name}\n` +
+    `📱 الرقم: ${student.phone}\n` +
+    `🎓 الكورس: ${courseName}\n` +
+    `⏰ الوقت: ${time}`
+  );
+}
+
+async function notifyQuizResult(score, total) {
+  const student = getCurrentStudentInfo();
+  const time = new Date().toLocaleString("ar-EG");
+  const percent = total > 0 ? Math.round((score / total) * 100) : 0;
+  await sendTelegramNotification(
+    `📝 نتيجة اختبار جديد على المنصة!\n` +
+    `👤 الطالب: ${student.name}\n` +
+    `📱 الرقم: ${student.phone}\n` +
+    `📊 الدرجة: ${score} من ${total} (${percent}%)\n` +
+    `⏰ الوقت: ${time}`
+  );
 }
 
 function renderStudentAccountBar(user) {
@@ -94,44 +121,19 @@ function switchAuthTab(mode) {
 tabRegister?.addEventListener("click", () => switchAuthTab("register"));
 tabLogin?.addEventListener("click", () => switchAuthTab("login"));
 
-function checkPasswordRules(password) {
-  const letterMatches = password.match(/[A-Za-z\u0600-\u06FF]/g) || [];
-  const capitalMatches = password.match(/[A-Z]/g) || [];
-  const numberMatches = password.match(/[0-9\u0660-\u0669]/g) || [];
-  const symbolMatches = password.match(/[^A-Za-z0-9\u0600-\u06FF\u0660-\u0669\s]/g) || [];
+// تفعيل زر العين لإظهار وإخفاء كلمة المرور
+document.querySelectorAll(".toggle-pass-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const targetId = btn.dataset.target;
+    const input = document.getElementById(targetId);
+    if (!input) return;
 
-  const hasLetters = letterMatches.length >= 3;
-  const hasCapital = capitalMatches.length >= 1;
-  const hasNumbers = numberMatches.length >= 4;
-  const hasSymbols = symbolMatches.length >= 2;
-
-  return {
-    hasLetters,
-    hasCapital,
-    hasNumbers,
-    hasSymbols,
-    allValid: hasLetters && hasCapital && hasNumbers && hasSymbols
-  };
-}
-
-function updateRuleUi(element, isMet) {
-  if (!element) return;
-  element.classList.toggle("met", isMet);
-  const icon = element.querySelector(".rule-icon");
-  if (icon) {
-    icon.textContent = isMet ? "✅" : "⬜";
-  }
-}
-
-function refreshPasswordRulesUi() {
-  const passValue = regPassInput?.value || "";
-  const status = checkPasswordRules(passValue);
-  updateRuleUi(ruleLettersEl, status.hasLetters);
-  updateRuleUi(ruleCapitalEl, status.hasCapital);
-  updateRuleUi(ruleNumbersEl, status.hasNumbers);
-  updateRuleUi(ruleSymbolsEl, status.hasSymbols);
-  return status;
-}
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    btn.textContent = isHidden ? "🙈" : "👁️";
+    btn.title = isHidden ? "إخفاء كلمة المرور" : "إظهار كلمة المرور";
+  });
+});
 
 function checkPasswordMatch() {
   const pass = regPassInput?.value || "";
@@ -156,7 +158,6 @@ function checkPasswordMatch() {
 
 regPassInput?.addEventListener("input", () => {
   if (authError) authError.textContent = "";
-  refreshPasswordRulesUi();
   checkPasswordMatch();
 });
 
@@ -164,8 +165,6 @@ regPassConfirmInput?.addEventListener("input", () => {
   if (authError) authError.textContent = "";
   checkPasswordMatch();
 });
-
-refreshPasswordRulesUi();
 
 registerForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -178,14 +177,6 @@ registerForm?.addEventListener("submit", async (e) => {
 
   if (!name || !phone || !pass || !confirmPass) {
     if (authError) authError.textContent = "برجاء إدخال الاسم ورقم الهاتف وكلمة المرور وتأكيدها.";
-    return;
-  }
-
-  const passStatus = refreshPasswordRulesUi();
-  if (!passStatus.allValid) {
-    if (authError) {
-      authError.textContent = "برجاء استيفاء جميع شروط كلمة المرور المطلوبة أولاً.";
-    }
     return;
   }
 
@@ -261,11 +252,12 @@ if (savedSession && savedSession.name) {
   enterPlatform(savedSession, false);
 }
 
-document.querySelectorAll(".btn-sub").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const courseName = btn.closest(".card")?.querySelector("h3")?.textContent?.trim();
-    const msg = courseName ? `تم الاشتراك في ${courseName}` : "تم الاشتراك بنجاح";
-    showNotification(msg);
+// زر "اشترك الآن" داخل كروت الكورسات
+document.querySelectorAll(".courses .btn-sub").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const courseName = btn.closest(".card")?.querySelector("h3")?.textContent?.trim() || "كورس";
+    showNotification(`تم الاشتراك في ${courseName}`);
+    await notifyCourseSubscription(courseName);
   });
 });
 
@@ -442,6 +434,8 @@ document.querySelectorAll(".card").forEach((card) => {
 
     function draw() {
       if (index >= quizQuestions.length) {
+        notifyQuizResult(score, quizQuestions.length);
+
         container.innerHTML = `
           <div class="quiz-progress"><div class="quiz-progress-bar" style="width: 100%;"></div></div>
           <div class="quiz-header">
@@ -449,7 +443,7 @@ document.querySelectorAll(".card").forEach((card) => {
             <span>النتيجة: ${score} من ${quizQuestions.length}</span>
           </div>
           <p class="quiz-feedback">
-            ${score === quizQuestions.length ? "ممتاز يا بطل، جبت الدرجة الكاملة! 🏆" : "محاولة حلوة جداً، تقدر تعيد الاختبار وتجرب تاني."}
+            ${score === quizQuestions.length ? "ممتاز يا بطل، جبت الدرجة الكاملة! 🏆" : "محاولة حلوة جداً، وتم إرسال نتيجتك لمستر يوسف."}
           </p>
           <button type="button" class="quiz-next-btn" id="restartStandaloneQuiz">إعادة الاختبار 🔄</button>
         `;
@@ -543,3 +537,22 @@ document.querySelectorAll(".card").forEach((card) => {
 
     quizScreen.style.display = "none";
     if (coursesHeading) coursesHeading.style.display = "";
+    if (coursesSection) coursesSection.style.display = "";
+
+    if (tab === "courses") {
+      if (typeof showNotification === "function") showNotification("الكورسات المعروضة 📚");
+      coursesSection?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      if (typeof showNotification === "function") showNotification("الرئيسية 🏠");
+    }
+  }
+
+  sideNavBtns.forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const tab = btn.dataset.tab || "home";
+      showTabView(tab);
+    });
+  });
+})();
