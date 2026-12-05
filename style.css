@@ -144,65 +144,43 @@ body.dark .form-group input {
   color: #ffffff;
 }
 
-.password-rules {
-  margin-top: 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  text-align: right;
-}
-
-body.dark .password-rules {
-  background-color: #161616;
-  border-color: #334155;
-}
-
-.rules-title {
-  margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: bold;
-  color: #475569;
-}
-
-body.dark .rules-title {
-  color: #cbd5e1;
-}
-
-.rules-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.rule-item {
+/* حاوية حقل كلمة المرور مع زر العين */
+.password-wrapper {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: #64748b;
-  transition: color 0.2s ease, transform 0.2s ease;
 }
 
-body.dark .rule-item {
-  color: #94a3b8;
+.password-wrapper input {
+  padding-left: 44px;
 }
 
-.rule-item.met {
-  color: #059669;
-  font-weight: bold;
-}
-
-body.dark .rule-item.met {
-  color: #34d399;
-}
-
-.rule-icon {
-  font-size: 13px;
+.toggle-pass-btn {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  padding: 4px 6px;
   line-height: 1;
+  border-radius: 8px;
+  color: #475569;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.toggle-pass-btn:hover {
+  background-color: rgba(16, 185, 129, 0.12);
+}
+
+.toggle-pass-btn:active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+body.dark .toggle-pass-btn {
+  color: #cbd5e1;
 }
 
 .pass-match-status {

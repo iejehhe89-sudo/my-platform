@@ -32,33 +32,17 @@
         </div>
         <div class="form-group">
           <label for="regPass">كلمة المرور</label>
-          <input type="password" id="regPass" required placeholder="اكتب كلمة مرور تحقق الشروط">
-
-          <div class="password-rules" id="passwordRules">
-            <p class="rules-title">شروط كلمة المرور:</p>
-            <ul class="rules-list">
-              <li id="ruleLetters" class="rule-item">
-                <span class="rule-icon">⬜</span>
-                <span>على الأقل 3 حروف</span>
-              </li>
-              <li id="ruleCapital" class="rule-item">
-                <span class="rule-icon">⬜</span>
-                <span>حرف كبير واحد على الأقل (A-Z)</span>
-              </li>
-              <li id="ruleNumbers" class="rule-item">
-                <span class="rule-icon">⬜</span>
-                <span>على الأقل 4 أرقام</span>
-              </li>
-              <li id="ruleSymbols" class="rule-item">
-                <span class="rule-icon">⬜</span>
-                <span>رمزين على الأقل (مثل @ # $ ! *)</span>
-              </li>
-            </ul>
+          <div class="password-wrapper">
+            <input type="password" id="regPass" required placeholder="اكتب أي كلمة مرور تختارها">
+            <button type="button" class="toggle-pass-btn" data-target="regPass" aria-label="إظهار أو إخفاء كلمة المرور" title="إظهار كلمة المرور">👁️</button>
           </div>
         </div>
         <div class="form-group">
           <label for="regPassConfirm">تأكيد كلمة المرور</label>
-          <input type="password" id="regPassConfirm" required placeholder="أعد كتابة كلمة المرور للتأكيد">
+          <div class="password-wrapper">
+            <input type="password" id="regPassConfirm" required placeholder="أعد كتابة كلمة المرور للتأكيد">
+            <button type="button" class="toggle-pass-btn" data-target="regPassConfirm" aria-label="إظهار أو إخفاء كلمة المرور" title="إظهار كلمة المرور">👁️</button>
+          </div>
           <p id="passMatchStatus" class="pass-match-status"></p>
         </div>
         <button type="submit" class="btn-sub auth-submit">إنشاء حساب والدخول</button>
@@ -72,7 +56,10 @@
         </div>
         <div class="form-group">
           <label for="loginPass">كلمة المرور</label>
-          <input type="password" id="loginPass" required placeholder="اكتب كلمة مرور">
+          <div class="password-wrapper">
+            <input type="password" id="loginPass" required placeholder="اكتب كلمة المرور">
+            <button type="button" class="toggle-pass-btn" data-target="loginPass" aria-label="إظهار أو إخفاء كلمة المرور" title="إظهار كلمة المرور">👁️</button>
+          </div>
         </div>
         <button type="submit" class="btn-sub auth-submit">تسجيل الدخول</button>
       </form>
@@ -173,3 +160,13 @@
       <h2 id="modalTitle">عنوان الكورس</h2>
       <p id="modalDesc" class="modal-desc"></p>
       <div class="modal-info">
+        <p><strong>⏳ المدة:</strong> <span id="modalDuration"></span></p>
+        <p><strong>💰 السعر:</strong> <span id="modalPrice"></span></p>
+        <p><strong>🎯 المستوى:</strong> <span id="modalLevel"></span></p>
+      </div>
+      <button id="modalSubBtn" class="btn-sub">اشترك في هذا الكورس</button>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
