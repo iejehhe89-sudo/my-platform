@@ -1,3 +1,31 @@
+const BOT_TOKEN = "9285770378:AAFxINwEayKyeZVMgK_3vGbLtDDtRkeefq8";
+const CHAT_ID = "7784276255";
+
+const USERS_STORAGE_KEY = "youssefPlatformUsers_v1";
+const CURRENT_USER_STORAGE_KEY = "youssefPlatformCurrentUser_v1";
+
+const authScreen = document.getElementById("authScreen");
+const mainPlatform = document.getElementById("mainPlatform");
+const tabRegister = document.getElementById("tabRegister");
+const tabLogin = document.getElementById("tabLogin");
+const registerForm = document.getElementById("registerForm");
+const loginForm = document.getElementById("loginForm");
+const authTitle = document.getElementById("authTitle");
+const authError = document.getElementById("authError");
+const studentAvatar = document.getElementById("studentAvatar");
+const studentDisplayName = document.getElementById("studentDisplayName");
+const studentDisplayPhone = document.getElementById("studentDisplayPhone");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const regPassInput = document.getElementById("regPass");
+const regPassConfirmInput = document.getElementById("regPassConfirm");
+const passMatchStatusEl = document.getElementById("passMatchStatus");
+
+const ruleLettersEl = document.getElementById("ruleLetters");
+const ruleCapitalEl = document.getElementById("ruleCapital");
+const ruleNumbersEl = document.getElementById("ruleNumbers");
+const ruleSymbolsEl = document.getElementById("ruleSymbols");
+
 const toast = document.getElementById("toast");
 let toastTimer;
 
@@ -12,6 +40,227 @@ function showNotification(message) {
   }, 3000);
 }
 
+async function sendTelegramNotification(message) {
+  try {
+    await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        text: message
+      })
+    });
+  } catch (err) {
+    console.error("فشل إرسال إشعار تليجرام:", err);
+  }
+}
+
+function renderStudentAccountBar(user) {
+  if (!user) return;
+  if (studentDisplayName) {
+    studentDisplayName.textContent = user.name || "طالب";
+  }
+  if (studentDisplayPhone) {
+    studentDisplayPhone.textContent = user.phone || "";
+  }
+  if (studentAvatar && user.name) {
+    const firstChar = user.name.trim().charAt(0);
+    studentAvatar.textContent = firstChar || "👤";
+  }
+}
+
+function enterPlatform(user, notifyWelcome = true) {
+  renderStudentAccountBar(user);
+  if (authScreen) authScreen.style.display = "none";
+  if (mainPlatform) mainPlatform.style.display = "block";
+  if (notifyWelcome && user?.name) {
+    showNotification(`مرحباً بك يا ${user.name} في منصة البرمجه في دقيقه`);
+  }
+}
+
+function switchAuthTab(mode) {
+  const isRegister = mode === "register";
+  tabRegister?.classList.toggle("active", isRegister);
+  tabLogin?.classList.toggle("active", !isRegister);
+
+  if (registerForm) registerForm.style.display = isRegister ? "block" : "none";
+  if (loginForm) loginForm.style.display = isRegister ? "none" : "block";
+  if (authTitle) {
+    authTitle.textContent = isRegister ? "إنشاء حساب جديد" : "تسجيل الدخول";
+  }
+  if (authError) authError.textContent = "";
+}
+
+tabRegister?.addEventListener("click", () => switchAuthTab("register"));
+tabLogin?.addEventListener("click", () => switchAuthTab("login"));
+
+function checkPasswordRules(password) {
+  const letterMatches = password.match(/[A-Za-z\u0600-\u06FF]/g) || [];
+  const capitalMatches = password.match(/[A-Z]/g) || [];
+  const numberMatches = password.match(/[0-9\u0660-\u0669]/g) || [];
+  const symbolMatches = password.match(/[^A-Za-z0-9\u0600-\u06FF\u0660-\u0669\s]/g) || [];
+
+  const hasLetters = letterMatches.length >= 3;
+  const hasCapital = capitalMatches.length >= 1;
+  const hasNumbers = numberMatches.length >= 4;
+  const hasSymbols = symbolMatches.length >= 2;
+
+  return {
+    hasLetters,
+    hasCapital,
+    hasNumbers,
+    hasSymbols,
+    allValid: hasLetters && hasCapital && hasNumbers && hasSymbols
+  };
+}
+
+function updateRuleUi(element, isMet) {
+  if (!element) return;
+  element.classList.toggle("met", isMet);
+  const icon = element.querySelector(".rule-icon");
+  if (icon) {
+    icon.textContent = isMet ? "✅" : "⬜";
+  }
+}
+
+function refreshPasswordRulesUi() {
+  const passValue = regPassInput?.value || "";
+  const status = checkPasswordRules(passValue);
+  updateRuleUi(ruleLettersEl, status.hasLetters);
+  updateRuleUi(ruleCapitalEl, status.hasCapital);
+  updateRuleUi(ruleNumbersEl, status.hasNumbers);
+  updateRuleUi(ruleSymbolsEl, status.hasSymbols);
+  return status;
+}
+
+function checkPasswordMatch() {
+  const pass = regPassInput?.value || "";
+  const confirm = regPassConfirmInput?.value || "";
+
+  if (!passMatchStatusEl) return false;
+
+  if (!confirm) {
+    passMatchStatusEl.textContent = "";
+    passMatchStatusEl.classList.remove("match", "mismatch");
+    return false;
+  }
+
+  const isMatch = pass === confirm;
+  passMatchStatusEl.textContent = isMatch
+    ? "✅ كلمتا المرور متطابقتان"
+    : "❌ كلمتا المرور غير متطابقتين";
+  passMatchStatusEl.classList.toggle("match", isMatch);
+  passMatchStatusEl.classList.toggle("mismatch", !isMatch);
+  return isMatch;
+}
+
+regPassInput?.addEventListener("input", () => {
+  if (authError) authError.textContent = "";
+  refreshPasswordRulesUi();
+  checkPasswordMatch();
+});
+
+regPassConfirmInput?.addEventListener("input", () => {
+  if (authError) authError.textContent = "";
+  checkPasswordMatch();
+});
+
+refreshPasswordRulesUi();
+
+registerForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (authError) authError.textContent = "";
+
+  const name = document.getElementById("regName")?.value.trim() || "";
+  const phone = document.getElementById("regPhone")?.value.trim() || "";
+  const pass = regPassInput?.value || "";
+  const confirmPass = regPassConfirmInput?.value || "";
+
+  if (!name || !phone || !pass || !confirmPass) {
+    if (authError) authError.textContent = "برجاء إدخال الاسم ورقم الهاتف وكلمة المرور وتأكيدها.";
+    return;
+  }
+
+  const passStatus = refreshPasswordRulesUi();
+  if (!passStatus.allValid) {
+    if (authError) {
+      authError.textContent = "برجاء استيفاء جميع شروط كلمة المرور المطلوبة أولاً.";
+    }
+    return;
+  }
+
+  if (pass !== confirmPass) {
+    checkPasswordMatch();
+    if (authError) {
+      authError.textContent = "كلمتا المرور غير متطابقتين! برجاء إعادة التأكيد بشكل صحيح.";
+    }
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || "[]");
+  if (users.some((u) => u.phone === phone)) {
+    if (authError) {
+      authError.textContent = "الرقم ده مسجل من قبل! اختار (عندي حساب قديم).";
+    }
+    return;
+  }
+
+  const newUser = { name, phone, pass };
+  users.push(newUser);
+  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+  localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(newUser));
+
+  const time = new Date().toLocaleString("ar-EG");
+  await sendTelegramNotification(
+    `🆕 طالب جديد عمل حساب على المنصة!\n` +
+    `👤 الاسم: ${name}\n` +
+    `📱 الرقم: ${phone}\n` +
+    `⏰ الوقت: ${time}`
+  );
+
+  enterPlatform(newUser);
+});
+
+loginForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (authError) authError.textContent = "";
+
+  const phone = document.getElementById("loginPhone")?.value.trim() || "";
+  const pass = document.getElementById("loginPass")?.value || "";
+
+  const users = JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || "[]");
+  const matchedUser = users.find((u) => u.phone === phone && u.pass === pass);
+
+  if (!matchedUser) {
+    if (authError) {
+      authError.textContent = "رقم الهاتف أو كلمة المرور غير صحيحة، أو معندكش حساب لسه.";
+    }
+    return;
+  }
+
+  localStorage.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(matchedUser));
+
+  const time = new Date().toLocaleString("ar-EG");
+  await sendTelegramNotification(
+    `🔓 تسجيل دخول بحساب قديم!\n` +
+    `👤 الاسم: ${matchedUser.name}\n` +
+    `📱 الرقم: ${matchedUser.phone}\n` +
+    `⏰ الوقت: ${time}`
+  );
+
+  enterPlatform(matchedUser);
+});
+
+logoutBtn?.addEventListener("click", () => {
+  localStorage.removeItem(CURRENT_USER_STORAGE_KEY);
+  location.reload();
+});
+
+const savedSession = JSON.parse(localStorage.getItem(CURRENT_USER_STORAGE_KEY) || "null");
+if (savedSession && savedSession.name) {
+  enterPlatform(savedSession, false);
+}
+
 document.querySelectorAll(".btn-sub").forEach((btn) => {
   btn.addEventListener("click", () => {
     const courseName = btn.closest(".card")?.querySelector("h3")?.textContent?.trim();
@@ -19,6 +268,7 @@ document.querySelectorAll(".btn-sub").forEach((btn) => {
     showNotification(msg);
   });
 });
+
 const coursesData = {
   "كورس البرمجة للمبتدئين": {
     desc: "هتتعلم أساسيات بناء المواقع من الصفر باستخدام HTML و CSS و JavaScript مع تطبيقات عملية ومشاريع حقيقية.",
@@ -30,6 +280,12 @@ const coursesData = {
     desc: "افهم أساسيات الذكاء الاصطناعي، هندسة الأوامر (Prompt Engineering)، وأحدث الأدوات العملية وتطبيقاتها في الشغل والدراسة.",
     duration: "4 أسابيع (16 ساعة تدريبية)",
     price: "600 جنيه بدلاً من 950 جنيه 🔥",
+    level: "مبتدئ إلى متوسط"
+  },
+  "كورس تطوير الألعاب والويب التفاعلي": {
+    desc: "تعلّم تصميم وبناء الألعاب التفاعلية، المراحل، التحكم، والمؤثرات بأسلوب عملي ممتع خطوة بخطوة.",
+    duration: "5 أسابيع (20 ساعة تدريبية)",
+    price: "550 جنيه بدلاً من 850 جنيه 🎮",
     level: "مبتدئ إلى متوسط"
   }
 };
@@ -69,6 +325,7 @@ modalSubBtn?.addEventListener("click", () => {
   modal.classList.remove("show");
   showNotification(`تم الاشتراك في ${title}`);
 });
+
 // 1. شريط التمرير العلوي
 const progressBar = document.createElement("div");
 progressBar.id = "scrollProgress";
@@ -109,110 +366,24 @@ document.querySelectorAll(".card").forEach((card) => {
   card.appendChild(favBtn);
 });
 
-// 3. تفاعل القائمة الجانبية مع صندوق سريع واختبار تجريبي
-const quickBox = document.createElement("div");
-quickBox.id = "quickBox";
-const mainTarget = document.querySelector("main") || document.body;
-mainTarget.prepend(quickBox);
-
-const sideLinks = document.querySelectorAll("nav a, aside a, .sidebar a, .nav-link, .menu a");
-sideLinks.forEach((link) => {
-  link.addEventListener("click", (e) => {
-    const label = link.textContent.trim();
-    if (!link.getAttribute("href") || link.getAttribute("href").startsWith("#")) {
-      e.preventDefault();
-    }
-
-    sideLinks.forEach((el) => el.classList.remove("active"));
-    link.classList.add("active");
-    quickBox.classList.add("show");
-
-    if (label.includes("الدروس")) {
-      quickBox.innerHTML = `
-        <strong>📚 قسم الدروس:</strong> ابدأ بأساسيات الويب (HTML + CSS + JS) ثم انتقل لتطبيقات الذكاء الاصطناعي خطوة بخطوة.
-      `;
-    } else if (label.includes("الاختبارات")) {
-      quickBox.innerHTML = `
-        <strong>📝 اختبار سريع:</strong> إيه اللغة المسؤولة عن حركة وتفاعل الصفحة في المتصفح؟
-        <div>
-          <button type="button" class="quiz-option" data-ans="wrong">HTML</button>
-          <button type="button" class="quiz-option" data-ans="right">JavaScript</button>
-          <button type="button" class="quiz-option" data-ans="wrong">CSS</button>
-        </div>
-      `;
-
-      quickBox.querySelectorAll(".quiz-option").forEach((opt) => {
-        opt.addEventListener("click", () => {
-          const correct = opt.dataset.ans === "right";
-          if (typeof showNotification === "function") {
-            showNotification(correct ? "إجابة صح يا بطل! 🎯" : "مش دي، جرب تاني 😉");
-          }
-        });
-      });
-    } else if (label.includes("الرئيسية")) {
-      quickBox.innerHTML = `
-        <strong>🏠 الرئيسية:</strong> أهلاً بيك! استعرض الكورسات المتاحة تحت، وافتح «التفاصيل» لمعرفة المدة والسعر.
-      `;
-    } else {
-      quickBox.innerHTML = `<strong>${label}</strong>`;
-    }
-  });
-});
+// 3. إدارة القائمة الثابتة وشاشة الاختبار المنفصلة
 (() => {
-  const quickBox = document.getElementById("quickBox") || document.createElement("div");
-  quickBox.id = "quickBox";
-  const mainTarget = document.querySelector("main") || document.body;
-  if (!quickBox.parentElement) {
-    mainTarget.prepend(quickBox);
+  const pageContainer = document.querySelector(".page");
+  const coursesSection = document.querySelector(".courses");
+  const coursesHeading = pageContainer?.querySelector("h2");
+  const sideNavBtns = document.querySelectorAll(".side-nav-btn");
+
+  if (!pageContainer) return;
+
+  let quizScreen = document.getElementById("dedicatedQuizScreen");
+  if (!quizScreen) {
+    quizScreen = document.createElement("div");
+    quizScreen.id = "dedicatedQuizScreen";
+    quizScreen.className = "dedicated-quiz-screen";
+    quizScreen.style.display = "none";
+    pageContainer.appendChild(quizScreen);
   }
 
-  const sideNavBtns = document.querySelectorAll(".side-nav-btn");
-  sideNavBtns.forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-
-      sideNavBtns.forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-
-      const tab = btn.dataset.tab;
-      const label = btn.textContent.trim();
-      quickBox.classList.add("show");
-
-      if (tab === "lessons") {
-        quickBox.innerHTML = `
-          <strong>📚 قسم الدروس:</strong> ابدأ بأساسيات الويب (HTML + CSS + JS) ثم انتقل لتطبيقات الذكاء الاصطناعي خطوة بخطوة.
-        `;
-        if (typeof showNotification === "function") showNotification("تم فتح قسم الدروس 📚");
-      } else if (tab === "quiz") {
-        quickBox.innerHTML = `
-          <strong>📝 اختبار سريع:</strong> إيه اللغة المسؤولة عن حركة وتفاعل الصفحة في المتصفح؟
-          <div>
-            <button type="button" class="quiz-option" data-ans="wrong">HTML</button>
-            <button type="button" class="quiz-option" data-ans="right">JavaScript</button>
-            <button type="button" class="quiz-option" data-ans="wrong">CSS</button>
-          </div>
-        `;
-        quickBox.querySelectorAll(".quiz-option").forEach((opt) => {
-          opt.addEventListener("click", () => {
-            const correct = opt.dataset.ans === "right";
-            if (typeof showNotification === "function") {
-              showNotification(correct ? "إجابة صح يا بطل! 🎯" : "مش دي، جرب تاني 😉");
-            }
-          });
-        });
-        if (typeof showNotification === "function") showNotification("تم فتح قسم الاختبارات 📝");
-      } else if (tab === "home" || label.includes("الرئيسية")) {
-        quickBox.innerHTML = `
-          <strong>🏠 الرئيسية:</strong> أهلاً بيك! استعرض الكورسات المتاحة تحت، وافتح «التفاصيل» لمعرفة المدة والسعر.
-        `;
-        if (typeof showNotification === "function") showNotification("أهلاً بك في الرئيسية 🏠");
-      } else {
-        quickBox.innerHTML = `<strong>${label}</strong>`;
-      }
-    });
-  });
-})();
- (() => {
   const quizQuestions = [
     {
       q: "إيه اللغة المسؤولة عن حركة وتفاعل الصفحة في المتصفح؟",
@@ -264,14 +435,14 @@ sideLinks.forEach((link) => {
     }
   ];
 
-  function renderQuiz(box) {
+  function renderStandaloneQuiz(container) {
     let index = 0;
     let score = 0;
     let answered = false;
 
     function draw() {
       if (index >= quizQuestions.length) {
-        box.innerHTML = `
+        container.innerHTML = `
           <div class="quiz-progress"><div class="quiz-progress-bar" style="width: 100%;"></div></div>
           <div class="quiz-header">
             <strong>🎉 خلصت الاختبار!</strong>
@@ -280,9 +451,9 @@ sideLinks.forEach((link) => {
           <p class="quiz-feedback">
             ${score === quizQuestions.length ? "ممتاز يا بطل، جبت الدرجة الكاملة! 🏆" : "محاولة حلوة جداً، تقدر تعيد الاختبار وتجرب تاني."}
           </p>
-          <button type="button" class="quiz-next-btn" id="restartQuizBtn">إعادة الاختبار 🔄</button>
+          <button type="button" class="quiz-next-btn" id="restartStandaloneQuiz">إعادة الاختبار 🔄</button>
         `;
-        box.querySelector("#restartQuizBtn")?.addEventListener("click", () => {
+        container.querySelector("#restartStandaloneQuiz")?.addEventListener("click", () => {
           index = 0;
           score = 0;
           answered = false;
@@ -295,10 +466,10 @@ sideLinks.forEach((link) => {
       const progressPercent = Math.round((index / quizQuestions.length) * 100);
       answered = false;
 
-      box.innerHTML = `
+      container.innerHTML = `
         <div class="quiz-progress"><div class="quiz-progress-bar" style="width: ${progressPercent}%;"></div></div>
         <div class="quiz-header">
-          <strong>📝 اختبار سريع (سؤال ${index + 1} من ${quizQuestions.length}):</strong>
+          <strong>📝 شاشة الاختبار (سؤال ${index + 1} من ${quizQuestions.length}):</strong>
           <span>النقاط: ${score}</span>
         </div>
         <p class="quiz-question">${item.q}</p>
@@ -310,16 +481,16 @@ sideLinks.forEach((link) => {
             )
             .join("")}
         </div>
-        <div class="quiz-feedback" id="quizFeedback"></div>
-        <button type="button" class="quiz-next-btn" id="nextQuizBtn" disabled>
+        <div class="quiz-feedback" id="standaloneQuizFeedback"></div>
+        <button type="button" class="quiz-next-btn" id="nextStandaloneQuiz" disabled>
           ${index === quizQuestions.length - 1 ? "عرض النتيجة 🏁" : "السؤال التالي ←"}
         </button>
       `;
 
-      const feedbackEl = box.querySelector("#quizFeedback");
-      const nextBtn = box.querySelector("#nextQuizBtn");
+      const feedbackEl = container.querySelector("#standaloneQuizFeedback");
+      const nextBtn = container.querySelector("#nextStandaloneQuiz");
 
-      box.querySelectorAll(".quiz-option").forEach((btn) => {
+      container.querySelectorAll(".quiz-option").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (answered) return;
           answered = true;
@@ -327,7 +498,7 @@ sideLinks.forEach((link) => {
           const chosenIdx = Number(btn.dataset.idx);
           const isRight = Boolean(item.options[chosenIdx]?.correct);
 
-          box.querySelectorAll(".quiz-option").forEach((b) => (b.disabled = true));
+          container.querySelectorAll(".quiz-option").forEach((b) => (b.disabled = true));
 
           if (isRight) {
             score++;
@@ -338,13 +509,13 @@ sideLinks.forEach((link) => {
             btn.classList.add("is-wrong");
             const rightIndex = item.options.findIndex((o) => o.correct);
             if (rightIndex > -1) {
-              box.querySelectorAll(".quiz-option")[rightIndex]?.classList.add("is-right");
+              container.querySelectorAll(".quiz-option")[rightIndex]?.classList.add("is-right");
             }
             feedbackEl.textContent = "مش دي، جرب السؤال اللي بعده 😉";
             if (typeof showNotification === "function") showNotification("مش دي، جرب تاني 😉");
           }
 
-          box.querySelector(".quiz-header span").textContent = `النقاط: ${score}`;
+          container.querySelector(".quiz-header span").textContent = `النقاط: ${score}`;
           nextBtn.disabled = false;
         });
       });
@@ -358,14 +529,17 @@ sideLinks.forEach((link) => {
     draw();
   }
 
-  const sideNavBtns = document.querySelectorAll(".side-nav-btn");
-  sideNavBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const quickBox = document.getElementById("quickBox");
-      if (!quickBox) return;
-      if (btn.dataset.tab === "quiz") {
-        setTimeout(() => renderQuiz(quickBox), 0);
-      }
-    });
-  });
-})();
+  function showTabView(tab) {
+    sideNavBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+
+    if (tab === "quiz") {
+      if (coursesHeading) coursesHeading.style.display = "none";
+      if (coursesSection) coursesSection.style.display = "none";
+      quizScreen.style.display = "block";
+      renderStandaloneQuiz(quizScreen);
+      if (typeof showNotification === "function") showNotification("تم فتح شاشة الاختبارات 📝");
+      return;
+    }
+
+    quizScreen.style.display = "none";
+    if (coursesHeading) coursesHeading.style.display = "";
