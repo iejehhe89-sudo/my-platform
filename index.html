@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="scrollProgress"></div>
 
   <!-- شاشة تسجيل الدخول الكاملة (تخفي المنصة حتى يتم تسجيل الدخول) -->
   <div id="authScreen" class="auth-screen">
@@ -29,6 +30,10 @@
         <div class="form-group">
           <label for="regPhone">رقم الهاتف</label>
           <input type="tel" id="regPhone" required placeholder="01xxxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label for="regEmail">البريد الإلكتروني</label>
+          <input type="email" id="regEmail" required placeholder="student@example.com">
         </div>
         <div class="form-group">
           <label for="regPass">كلمة المرور</label>
@@ -61,8 +66,47 @@
             <button type="button" class="toggle-pass-btn" data-target="loginPass" aria-label="إظهار أو إخفاء كلمة المرور" title="إظهار كلمة المرور">👁️</button>
           </div>
         </div>
+        <div class="auth-forgot-row">
+          <button type="button" id="forgotPassBtn" class="auth-link-btn">هل نسيت كلمة المرور؟</button>
+        </div>
         <button type="submit" class="btn-sub auth-submit">تسجيل الدخول</button>
       </form>
+
+      <!-- نموذج استعادة وتجديد كلمة المرور عبر OTP -->
+      <div id="forgotPassBox" class="forgot-box" style="display: none;">
+        <div class="forgot-header">
+          <strong>استعادة كلمة المرور</strong>
+          <button type="button" id="backToLoginBtn" class="auth-link-btn">رجوع لتسجيل الدخول</button>
+        </div>
+
+        <div id="forgotStepPhone">
+          <div class="form-group">
+            <label for="resetPhone">اكتب رقم الهاتف أو البريد المسجل</label>
+            <input type="text" id="resetPhone" placeholder="01xxxxxxxxx أو student@example.com">
+          </div>
+          <button type="button" id="sendResetCodeBtn" class="btn-sub auth-submit">إرسال كود التأكيد</button>
+        </div>
+
+        <div id="forgotStepVerify" style="display: none;">
+          <p id="resetHintText" class="reset-hint"></p>
+          <div class="form-group">
+            <label for="resetCodeInput">كود التأكيد (6 أرقام)</label>
+            <input type="text" id="resetCodeInput" maxlength="6" inputmode="numeric" placeholder="مثال: 482910">
+            <div class="otp-actions-row">
+              <span id="otpTimerText" class="reset-hint" style="margin:0;padding:4px 8px;">الصلاحية: 05:00</span>
+              <button type="button" id="resendResetCodeBtn" class="auth-link-btn" disabled>إعادة الإرسال (60s)</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="newPassInput">كلمة المرور الجديدة</label>
+            <div class="password-wrapper">
+              <input type="password" id="newPassInput" placeholder="اكتب كلمة المرور الجديدة">
+              <button type="button" class="toggle-pass-btn" data-target="newPassInput" aria-label="إظهار أو إخفاء كلمة المرور" title="إظهار كلمة المرور">👁️</button>
+            </div>
+          </div>
+          <button type="button" id="confirmResetPassBtn" class="btn-sub auth-submit">تأكيد وتجديد كلمة المرور</button>
+        </div>
+      </div>
 
       <p id="authError" class="auth-error"></p>
     </div>
@@ -71,7 +115,7 @@
   <!-- غلاف المنصة بالكامل (مخفي لحد ما يتم تسجيل الدخول) -->
   <div id="mainPlatform" style="display: none;">
 
-    <!-- شريط حساب الطالب في الأعلى (صورة + الاسم + الرقم + الوضع الليلي + تسجيل الخروج) -->
+    <!-- شريط حساب الطالب في الأعلى -->
     <div class="top-user-bar">
       <div class="student-profile-box">
         <div id="studentAvatar" class="student-avatar">👤</div>
@@ -147,12 +191,25 @@
     </footer>
   </div>
 
-  <script>
-    const toggle = document.getElementById("theme-toggle");
-    toggle.addEventListener("change", () => {
-      document.body.classList.toggle("dark", toggle.checked);
-    });
-  </script>
+  <!-- المساعد العائم -->
+  <div id="yf-ai-widget">
+    <div id="yf-ai-panel">
+      <div class="yf-ai-header">
+        <span>مساعد المنصة</span>
+        <div class="yf-ai-actions">
+          <button type="button" id="yf-ai-clear">مسح</button>
+          <button type="button" id="yf-ai-close">إغلاق</button>
+        </div>
+      </div>
+      <div id="yf-ai-messages" class="yf-ai-messages"></div>
+      <form id="yf-ai-form" class="yf-ai-form">
+        <input type="text" id="yf-ai-input" placeholder="اسأل عن الكورسات أو الحساب..." />
+        <button type="submit" id="yf-ai-send">إرسال</button>
+      </form>
+    </div>
+    <button type="button" id="yf-ai-fab" aria-label="فتح المساعد">💬</button>
+  </div>
+
   <div id="toast" class="toast"></div>
   <div id="courseModal" class="modal">
     <div class="modal-content">
@@ -167,6 +224,8 @@
       <button id="modalSubBtn" class="btn-sub">اشترك في هذا الكورس</button>
     </div>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
